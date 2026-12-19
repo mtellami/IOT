@@ -1,0 +1,36 @@
+require "securerandom"
+require "fileutils"
+
+# Persist the token across reprovisioning and partial VM recreation.
+state = File.join(__dir__, ".state")
+FileUtils.mkdir_p(state, mode: 0700)
+token_path = File.join(state, "cluster-token")
+File.open(token_path, File::RDWR | File::CREAT, 0600) do |file|
+  file.flock(File::LOCK_EX)
+  if file.size.zero?
+    file.write(SecureRandom.hex(32))
+    file.flush
+  end
+end
+token = File.read(token_path).strip
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "almalinux/10-x86_64_v2"
+  config.vm.box_url = "https://vagrant.almalinux.org/almalinux/10-x86_64_v2.json"
+  config.vm.box_version = "10.3.20261207"
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  [["mtellamiS", "192.168.56.110", "server"], ["mtellamiSW", "192.168.56.111", "worker"]].each do |name, ip, role|
+    config.vm.define name do |node|
+      node.vm.hostname = name
+      node.vm.network "private_network", ip: ip, auto_config: false
+      node.vm.provider :libvirt do |v|
+        v.cpus = Integer(ENV.fetch("IOT_#{role.upcase}_CPUS", role == "server" ? "2" : "1"))
+        v.memory = Integer(ENV.fetch("IOT_#{role.upcase}_RAM", role == "server" ? "2048" : "1024"))
+      end
+      node.vm.provision "shell", path: "scripts/prepare.sh", args: [name, ip], reboot: true
+      node.vm.provision "file", source: "confs/#{role}.yaml", destination: "/tmp/iot-k3s.yaml"
+      node.vm.provision "shell", path: "scripts/#{role}.sh", env: { "IOT_TOKEN" => token }, sensitive: true
+    end
+  end
+end

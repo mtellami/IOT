@@ -1,0 +1,26 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: iot-bonus
+servers: 1
+agents: 0
+image: rancher/k3s:v1.36.8-k3s1
+ports:
+  - port: 127.0.0.1:8888:30888
+    nodeFilters:
+      - loadbalancer
+  - port: 127.0.0.1:8081:30081
+    nodeFilters:
+      - loadbalancer
+options:
+  k3d:
+    wait: true
+    timeout: "300s"
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: false
+  k3s:
+    extraArgs:
+      - arg: --disable=traefik
+        nodeFilters:
+          - server:*

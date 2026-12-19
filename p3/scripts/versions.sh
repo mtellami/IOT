@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+K3D_VERSION=v5.9.0
+KUBECTL_VERSION=v1.36.8
+ARGOCD_VERSION=v3.6.7

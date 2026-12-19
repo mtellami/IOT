@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gitlab-config
+  namespace: gitlab
+data:
+  GITLAB_OMNIBUS_CONFIG: |
+    external_url 'http://gitlab.iot.test:8081'
+    nginx['listen_port'] = 8081
+    nginx['listen_https'] = false
+    letsencrypt['enable'] = false
+    prometheus_monitoring['enable'] = false
+    gitlab_kas['enable'] = false
+    puma['worker_processes'] = 0
+    sidekiq['concurrency'] = 10
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+data:
+  gitlab.override: |
+    rewrite stop {
+      name exact gitlab.iot.test gitlab.gitlab.svc.cluster.local
+      answer auto
+    }

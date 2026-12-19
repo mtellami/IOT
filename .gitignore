@@ -1,0 +1,11 @@
+.vagrant/
+.state/
+*.qcow2
+*.box
+*.iso
+*.kubeconfig
+kubeconfig
+.env
+*.pem
+*.key
+requirements.pdf
